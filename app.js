@@ -5,19 +5,22 @@ const status = $("status");
 const draft = $("draft");
 const captions = $("captions");
 const indicator = $("listeningIndicator");
+const sensitivity = $("sensitivity");
+const sensitivityValue = $("sensitivityValue");
 const HF_ENDPOINT = "https://6ad4b1bd70f3d1e682ea303e.endpoints.huggingface.cloud";
-const SPEECH_THRESHOLD = 0.025;
 
 let audioContext, stream, source, processor, analyser, vadTimer;
 let listening = false, capturing = false, processing = false;
 let silenceSince = 0, captureStarted = 0;
 let preRoll = [], captured = [];
+const turnQueue = [];
 const PRE_ROLL_SECONDS = 0.25;
-const SILENCE_MS = 900;
-const MAX_TURN_MS = 8000;
+const SILENCE_MS = 2000;
+const MAX_TURN_MS = 12000;
 
 startButton.addEventListener("click", start);
 stopButton.addEventListener("click", stop);
+sensitivity.addEventListener("input", () => sensitivityValue.value = `${sensitivity.value} / 9`);
 
 function setStatus(message) { status.textContent = message; }
 function setListening(isListening) {
@@ -28,8 +31,8 @@ function setListening(isListening) {
 function requiredValues() {
   const token = $("hfToken").value.trim();
   const cartUrl = $("cartUrl").value.trim();
-  if (!token || !cartUrl) throw new Error("Enter the Hugging Face token and Teams CART URL.");
-  if (!cartUrl.startsWith("https://")) throw new Error("The Teams CART URL must start with https://.");
+  if (!token) throw new Error("Enter the Hugging Face token.");
+  if (cartUrl && !cartUrl.startsWith("https://")) throw new Error("The Teams CART URL must start with https://.");
   return { token, cartUrl };
 }
 
@@ -68,14 +71,14 @@ function captureAudio(event) {
 }
 
 function checkSpeech() {
-  if (!listening || processing) return;
+  if (!listening) return;
   const samples = new Uint8Array(analyser.fftSize);
   analyser.getByteTimeDomainData(samples);
   let squareSum = 0;
   for (const value of samples) { const sample = (value - 128) / 128; squareSum += sample * sample; }
   const level = Math.sqrt(squareSum / samples.length);
   const now = Date.now();
-  if (level >= SPEECH_THRESHOLD) {
+  if (level >= speechThreshold()) {
     silenceSince = 0;
     if (!capturing) {
       capturing = true;
@@ -89,20 +92,27 @@ function checkSpeech() {
   }
 }
 
-async function finishTurn() {
-  if (!capturing || processing) return;
+function finishTurn() {
+  if (!capturing) return;
   capturing = false;
   silenceSince = 0;
   const frames = captured;
   captured = [];
   if (frames.length < 2) return;
+  turnQueue.push({ frames, sampleRate: audioContext.sampleRate });
+  processQueue();
+}
+
+async function processQueue() {
+  if (processing || !turnQueue.length) return;
   processing = true;
+  const turn = turnQueue.shift();
   draft.textContent = "Transcribing…";
   draft.classList.add("working");
   setStatus("Sending speech turn to your ASR model…");
   try {
     const { token, cartUrl } = requiredValues();
-    const audio = wavBase64(frames, audioContext.sampleRate, 16000);
+    const audio = wavBase64(turn.frames, turn.sampleRate, 16000);
     const response = await fetch(HF_ENDPOINT, {
       method: "POST",
       headers: { Accept: "application/json", Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -117,9 +127,14 @@ async function finishTurn() {
     if (!text) throw new Error("The ASR model returned no text.");
     draft.textContent = text;
     draft.classList.remove("working");
-    await sendToCart(cartUrl, text);
-    addCaption(text);
-    setStatus("Caption submitted to Teams. Listening for the next speech turn…");
+    if (cartUrl) {
+      await sendToCart(cartUrl, text);
+      addCaption(text, "SUBMITTED TO TEAMS");
+      setStatus("Caption submitted to Teams. Listening for the next speech turn…");
+    } else {
+      addCaption(text, "LOCAL TRANSCRIPT");
+      setStatus("Transcribed locally. Add a Teams CART URL to send future captions.");
+    }
   } catch (error) {
     draft.textContent = error.message === "The speech model is initializing. This can take a few minutes. Please try again shortly."
       ? error.message
@@ -128,6 +143,7 @@ async function finishTurn() {
     setStatus(error.message || "Unable to transcribe this speech turn.");
   } finally {
     processing = false;
+    processQueue();
   }
 }
 
@@ -139,10 +155,10 @@ async function sendToCart(cartUrl, text) {
   }
 }
 
-function addCaption(text) {
+function addCaption(text, label) {
   const item = document.createElement("li");
   const time = document.createElement("time");
-  time.textContent = "SUBMITTED " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  time.textContent = `${label} · ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
   item.append(time, document.createTextNode(text));
   captions.prepend(item);
 }
@@ -177,4 +193,8 @@ function stop() {
   audioContext?.close();
   startButton.disabled = false; stopButton.disabled = true;
   setListening(false); setStatus("Microphone stopped.");
+}
+
+function speechThreshold() {
+  return [0.1, 0.09, 0.08, 0.07, 0.06, 0.05, 0.04, 0.025, 0.005][Number(sensitivity.value) - 1];
 }

@@ -16,6 +16,9 @@ label { font-size: .9rem; font-weight: 700; color: #243b53; }
 .label-row a:focus-visible { outline: 3px solid #77d2df; outline-offset: 2px; }
 input { display: block; width: 100%; margin-top: 7px; border: 1px solid #9fb3c8; border-radius: 8px; background: #f8fbfc; color: #102a43; font: inherit; padding: 11px 12px; }
 input:focus { outline: 3px solid #77d2df; outline-offset: 2px; border-color: #0b7285; }
+.sensitivity { display: block; margin-top: 18px; }
+.sensitivity input { appearance: auto; padding: 0; accent-color: #0b7285; }
+.range-labels { display: flex; justify-content: space-between; margin-top: 5px; color: #627d98; font-size: .78rem; font-weight: 600; }
 .control { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 24px 0; }
 button { cursor: pointer; border: 0; border-radius: 8px; font: inherit; font-weight: 800; padding: 12px 18px; }
 button:focus-visible { outline: 3px solid #77d2df; outline-offset: 3px; }
