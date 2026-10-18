@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#102a43" />
+    <title>CART ASR</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header>
+        <p class="eyebrow">ACCESSIBLE MEETING CAPTIONS</p>
+        <h1>CART ASR</h1>
+      </header>
+
+      <section class="setup" aria-labelledby="setup-title">
+        <div class="section-heading">
+          <h2 id="setup-title">Connection</h2>
+        </div>
+        <div class="fields">
+          <label>
+            <span class="label-row">Hugging Face access token <a href="https://huggingface.co/settings/tokens/new?tokenType=fineGrained&amp;orgs=impaired-speech-asr&amp;orgPermissions=inference.endpoints.infer.write#org-permissions" target="_blank" rel="noopener noreferrer">Create token</a></span>
+            <input id="hfToken" type="password" autocomplete="off" placeholder="hf_…" required />
+          </label>
+          <label>
+            <span class="label-row">Teams CART URL <a href="https://support.microsoft.com/de-de/teams/meetings-events/use-cart-captions-in-a-microsoft-teams-meeting-human-generated-captions" target="_blank" rel="noopener noreferrer">How to get this link</a></span>
+            <input id="cartUrl" type="password" autocomplete="off" placeholder="https://api.captions.office.microsoft.com/cartcaption?…" required />
+          </label>
+        </div>
+      </section>
+
+      <section class="control" aria-label="Caption controls">
+        <button id="startButton" class="primary" type="button">Start microphone</button>
+        <button id="stopButton" class="secondary" type="button" disabled>Stop</button>
+        <p id="status" class="status" role="status" aria-live="polite">Enter your connection details, then start.</p>
+      </section>
+
+      <section class="transcript-panel" aria-labelledby="live-title">
+        <div class="section-heading">
+          <h2 id="live-title">Live transcription</h2>
+          <span id="listeningIndicator" class="indicator">Not listening</span>
+        </div>
+        <div id="draft" class="draft" aria-live="polite">Your next recognized speech turn will appear here.</div>
+        <ol id="captions" class="captions" aria-label="Submitted captions"></ol>
+      </section>
+
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>
