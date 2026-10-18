@@ -6,7 +6,7 @@ const draft = $("draft");
 const captions = $("captions");
 const indicator = $("listeningIndicator");
 const HF_ENDPOINT = "https://6ad4b1bd70f3d1e682ea303e.endpoints.huggingface.cloud";
-const SPEECH_THRESHOLD = 0.018;
+const SPEECH_THRESHOLD = 0.025;
 
 let audioContext, stream, source, processor, analyser, vadTimer;
 let listening = false, capturing = false, processing = false;
