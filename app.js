@@ -42,7 +42,7 @@ function requiredValues() {
 async function start() {
   try {
     requiredValues();
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: "all", noiseSuppression: true, autoGainControl: true } });
     audioContext = new AudioContext();
     await audioContext.resume();
     source = audioContext.createMediaStreamSource(stream);
