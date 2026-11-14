@@ -7,7 +7,7 @@ const captions = $("captions");
 const indicator = $("listeningIndicator");
 const sensitivity = $("sensitivity");
 const sensitivityValue = $("sensitivityValue");
-const HF_ENDPOINT = "https://6ad4b1bd70f3d1e682ea303e.endpoints.huggingface.cloud";
+const HF_ENDPOINT = "https://6af238e241f8531cf602d19d.endpoints.huggingface.cloud"; // cohere-transcribe-03-2026-de-obc
 
 let audioContext, stream, source, processor, analyser, vadTimer;
 let listening = false, capturing = false, processing = false;
