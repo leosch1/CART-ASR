@@ -19,6 +19,10 @@
           <h2 id="setup-title">Connection</h2>
         </div>
         <div class="fields">
+          <label class="model-field">
+            <span class="label-row">Speech model</span>
+            <output id="modelName"></output>
+          </label>
           <label>
             <span class="label-row">Hugging Face access token <a href="https://huggingface.co/settings/tokens/new?tokenType=fineGrained&amp;orgs=impaired-speech-asr&amp;orgPermissions=inference.endpoints.infer.write#org-permissions" target="_blank" rel="noopener noreferrer">Create token</a></span>
             <input id="hfToken" type="password" autocomplete="off" placeholder="hf_…" required />

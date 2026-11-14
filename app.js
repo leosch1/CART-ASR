@@ -7,7 +7,10 @@ const captions = $("captions");
 const indicator = $("listeningIndicator");
 const sensitivity = $("sensitivity");
 const sensitivityValue = $("sensitivityValue");
-const HF_ENDPOINT = "https://6af238e241f8531cf602d19d.endpoints.huggingface.cloud"; // cohere-transcribe-03-2026-de-obc
+const HF_ENDPOINT = "https://6af238e241f8531cf602d19d.endpoints.huggingface.cloud";
+const MODEL_NAME = "cohere-transcribe-03-2026-de-obc";
+
+$("modelName").textContent = MODEL_NAME;
 
 let audioContext, stream, source, processor, analyser, vadTimer;
 let listening = false, capturing = false, processing = false;
