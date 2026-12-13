@@ -1,6 +1,9 @@
 const $ = (id) => document.getElementById(id);
 const startButton = $("startButton");
 const stopButton = $("stopButton");
+const talkButton = $("talkButton");
+const recordingMode = $("recordingMode");
+const microphoneInfo = $("microphoneInfo");
 const status = $("status");
 const draft = $("draft");
 const captions = $("captions");
@@ -24,8 +27,92 @@ const MAX_TURN_MS = 12000;
 startButton.addEventListener("click", start);
 stopButton.addEventListener("click", stop);
 sensitivity.addEventListener("input", () => sensitivityValue.value = `${sensitivity.value} / 9`);
+recordingMode.addEventListener("change", () => {
+  $("sensitivityControl").hidden = recordingMode.value !== "automatic";
+  if (!listening) return;
+  if (capturing) finishTurn();
+  spacebarRecording = false;
+  window.clearInterval(vadTimer);
+  talkButton.classList.remove("recording");
+  talkButton.setAttribute("aria-pressed", "false");
+  talkButton.hidden = recordingMode.value === "automatic";
+  talkButton.textContent = recordingMode.value === "toggle" ? "Start recording" : "Hold to talk";
+  if (recordingMode.value === "automatic") {
+    setStatus("Listening for speech…");
+    vadTimer = window.setInterval(checkSpeech, 80);
+  } else {
+    setStatus("Microphone ready. Use the recording button to speak.");
+  }
+});
+
+function beginManualTurn() {
+  if (!listening || capturing || recordingMode.value === "automatic") return;
+  captured = [];
+  capturing = true;
+  talkButton.classList.add("recording");
+  talkButton.textContent = recordingMode.value === "toggle" ? "Stop and transcribe" : "Release to transcribe";
+  talkButton.setAttribute("aria-pressed", "true");
+  setStatus("Recording…");
+}
+
+function endManualTurn() {
+  if (!capturing || recordingMode.value === "automatic") return;
+  finishTurn();
+  talkButton.classList.remove("recording");
+  talkButton.textContent = recordingMode.value === "toggle" ? "Start recording" : "Hold to talk";
+  talkButton.setAttribute("aria-pressed", "false");
+  setStatus("Recording ended. Transcribing…");
+}
+
+talkButton.addEventListener("pointerdown", (event) => {
+  if (recordingMode.value !== "hold" || event.button !== 0) return;
+  event.preventDefault();
+  talkButton.setPointerCapture(event.pointerId);
+  beginManualTurn();
+});
+talkButton.addEventListener("pointerup", () => { if (recordingMode.value === "hold") endManualTurn(); });
+talkButton.addEventListener("pointercancel", () => { if (recordingMode.value === "hold") endManualTurn(); });
+talkButton.addEventListener("lostpointercapture", () => { if (recordingMode.value === "hold") endManualTurn(); });
+talkButton.addEventListener("keydown", (event) => {
+  if (recordingMode.value !== "hold" || (event.key !== " " && event.key !== "Enter")) return;
+  event.preventDefault();
+  if (!event.repeat) beginManualTurn();
+});
+talkButton.addEventListener("keyup", (event) => {
+  if (recordingMode.value !== "hold" || (event.key !== " " && event.key !== "Enter")) return;
+  event.preventDefault();
+  endManualTurn();
+});
+let spacebarRecording = false;
+window.addEventListener("keydown", (event) => {
+  if (event.key !== " " || recordingMode.value !== "hold" || !listening || event.target === talkButton) return;
+  if (event.target.closest("input, textarea, select, button, a, [contenteditable]:not([contenteditable='false'])")) return;
+  event.preventDefault();
+  if (!event.repeat && !capturing) {
+    spacebarRecording = true;
+    beginManualTurn();
+  }
+});
+window.addEventListener("keyup", (event) => {
+  if (event.key !== " " || !spacebarRecording) return;
+  event.preventDefault();
+  spacebarRecording = false;
+  endManualTurn();
+});
+talkButton.addEventListener("blur", () => { if (recordingMode.value === "hold") endManualTurn(); });
+talkButton.addEventListener("click", () => {
+  if (recordingMode.value !== "toggle") return;
+  if (capturing) endManualTurn(); else beginManualTurn();
+});
+window.addEventListener("blur", () => { spacebarRecording = false; if (recordingMode.value === "hold") endManualTurn(); });
 
 function setStatus(message) { status.textContent = message; }
+function updateMicrophoneInfo() {
+  const track = stream?.getAudioTracks()[0];
+  microphoneInfo.textContent = track && track.readyState === "live"
+    ? `Microphone: ${track.label || "Active microphone"}`
+    : "Microphone: not active";
+}
 function setListening(isListening) {
   indicator.textContent = isListening ? "Listening" : "Not listening";
   indicator.classList.toggle("active", isListening);
@@ -42,7 +129,10 @@ function requiredValues() {
 async function start() {
   try {
     requiredValues();
+    startButton.disabled = true;
     stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: "all", noiseSuppression: true, autoGainControl: true } });
+    updateMicrophoneInfo();
+    stream.getAudioTracks()[0]?.addEventListener("ended", updateMicrophoneInfo);
     audioContext = new AudioContext();
     await audioContext.resume();
     source = audioContext.createMediaStreamSource(stream);
@@ -56,10 +146,19 @@ async function start() {
     listening = true;
     startButton.disabled = true;
     stopButton.disabled = false;
+    talkButton.hidden = recordingMode.value === "automatic";
+    talkButton.disabled = false;
+    talkButton.textContent = recordingMode.value === "toggle" ? "Start recording" : "Hold to talk";
+    talkButton.setAttribute("aria-pressed", "false");
+    if (!talkButton.hidden) talkButton.focus();
     setListening(true);
-    setStatus("Listening for speech…");
-    vadTimer = window.setInterval(checkSpeech, 80);
+    setStatus(recordingMode.value === "automatic" ? "Listening for speech…" : "Microphone ready. Use the recording button to speak.");
+    if (recordingMode.value === "automatic") vadTimer = window.setInterval(checkSpeech, 80);
   } catch (error) {
+    stream?.getTracks().forEach((track) => track.stop());
+    updateMicrophoneInfo();
+    audioContext?.close();
+    startButton.disabled = false;
     setStatus(error.message || "Microphone access could not be started.");
   }
 }
@@ -101,7 +200,7 @@ function finishTurn() {
   silenceSince = 0;
   const frames = captured;
   captured = [];
-  if (frames.length < 2) return;
+  if (!frames.length) return;
   turnQueue.push({ frames, sampleRate: audioContext.sampleRate });
   processQueue();
 }
@@ -188,16 +287,23 @@ function resample(input, from, to) { if (from === to) return input; const output
 function writeString(view, offset, value) { for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i)); }
 
 function stop() {
-  if (capturing) finishTurn();
+  spacebarRecording = false;
+  if (capturing) {
+    if (recordingMode.value === "automatic") finishTurn(); else endManualTurn();
+  }
   listening = false;
   window.clearInterval(vadTimer);
   processor?.disconnect(); source?.disconnect(); analyser?.disconnect();
   stream?.getTracks().forEach((track) => track.stop());
+  updateMicrophoneInfo();
   audioContext?.close();
   startButton.disabled = false; stopButton.disabled = true;
+  talkButton.disabled = true; talkButton.hidden = true;
   setListening(false); setStatus("Microphone stopped.");
 }
 
 function speechThreshold() {
   return [0.1, 0.09, 0.08, 0.07, 0.06, 0.05, 0.04, 0.025, 0.005][Number(sensitivity.value) - 1];
 }
+
+navigator.mediaDevices?.addEventListener("devicechange", updateMicrophoneInfo);
