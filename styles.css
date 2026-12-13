@@ -17,6 +17,7 @@ label { font-size: .9rem; font-weight: 700; color: #243b53; }
 .label-row a { color: #0b7285; font-size: .8rem; font-weight: 700; }
 .label-row a:focus-visible { outline: 3px solid #77d2df; outline-offset: 2px; }
 input, select { display: block; width: 100%; margin-top: 7px; border: 1px solid #9fb3c8; border-radius: 8px; background: #f8fbfc; color: #102a43; font: inherit; padding: 11px 12px; }
+select { appearance: none; padding-right: 42px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23486581' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
 input:focus, select:focus { outline: 3px solid #77d2df; outline-offset: 2px; border-color: #0b7285; }
 .mode { display: block; margin-top: 18px; }
 [hidden] { display: none !important; }
